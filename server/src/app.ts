@@ -15,7 +15,7 @@ export const app: Application = express();
 
 const origin = [
   "http://localhost:3000",
-  "https://murder-news-map-client.vercel.app/",
+  "https://murder-news-map-client.vercel.app",
 ];
 
 const limiter = rateLimit({
