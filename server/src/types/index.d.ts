@@ -15,7 +15,6 @@ export type AppConfig = {
   SCROLL_DEPTH: number;
   BROWSER_SETTINGS: {
     headless: boolean;
-    executablePath: string;
     args: string[];
     timeout: number;
   };

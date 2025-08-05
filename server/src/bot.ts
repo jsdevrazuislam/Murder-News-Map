@@ -29,34 +29,40 @@ export async function runScraper(): Promise<void> {
 }
 
 async function scrapeNewsSite(browser: Browser, siteConfig: SiteConfig): Promise<void> {
-  const page: Page = await browser.newPage();
-  try {
-    console.log(`\n🌐 Scraping ${siteConfig.name}...`);
-    await page.setViewport({ width: 1366, height: 768 });
-    await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
+  const totalPagesToScrape = 3;
 
-    console.log(`Navigating to ${siteConfig.url}...`);
-    await page.goto(siteConfig.url, {
-      waitUntil: "networkidle2",
-      timeout: 60000,
-    });
+  for (let i = 1; i <= totalPagesToScrape; i++) {
+    const page: Page = await browser.newPage();
+    try {
+      const paginatedUrl = i === 1 ? siteConfig.url : `${siteConfig.url}?page=${i}`;
 
-    console.log("Scrolling to load more articles...");
-    await autoScroll(page);
+      console.log(`\n🌐 Scraping Page ${i} of ${siteConfig.name}...`);
+      await page.setViewport({ width: 1366, height: 768 });
+      await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
 
-    console.log("Finding articles...");
-    const articles: ArticleLink[] = await extractArticleLinks(page, siteConfig);
-    console.log(`Found ${articles.length} articles`);
+      console.log(`Navigating to ${paginatedUrl}...`);
+      await page.goto(paginatedUrl, {
+        waitUntil: "networkidle2",
+        timeout: 60000,
+      });
 
-    for (const article of articles) {
-      await processArticleWithRetry(browser, article, siteConfig);
+      console.log("Scrolling to load more articles (if any)...");
+      await autoScroll(page);
+
+      console.log("Finding articles on this page...");
+      const articles: ArticleLink[] = await extractArticleLinks(page, siteConfig);
+      console.log(`Found ${articles.length} articles on page ${i}`);
+
+      for (const article of articles) {
+        await processArticleWithRetry(browser, article, siteConfig);
+      }
     }
-  }
-  catch (error: any) {
-    console.error(`Error scraping ${siteConfig.name}:`, error.message);
-  }
-  finally {
-    await safePageClose(page);
+    catch (error: any) {
+      console.error(`Error scraping page ${i} of ${siteConfig.name}:`, error.message);
+    }
+    finally {
+      await safePageClose(page);
+    }
   }
 }
 

@@ -15,13 +15,6 @@ export default antfu(
   },
   {
     ignores: ["**/node_modules", "**/.next", "**/dist", "**/coverage"],
-    languageOptions: {
-      parserOptions: {
-        ecmaFeatures: { jsx: true },
-        sourceType: "module",
-        project: "./tsconfig.json",
-      },
-    },
     plugins: {
       react,
       jsxA11y,

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import qs from "query-string";
 
 async function fetchNews(params: Record<string, unknown>): Promise<IncidentResponse> {
@@ -22,5 +22,6 @@ export function useNewsQuery(params: {
     return useQuery<IncidentResponse>({
         queryKey: ["news", params],
         queryFn: () => fetchNews(params),
+        placeholderData: keepPreviousData,
     });
 }
