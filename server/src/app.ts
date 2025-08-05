@@ -14,9 +14,8 @@ import { getCollection } from "@/db";
 export const app: Application = express();
 
 const origin = [
-  "http://localhost:5173",
   "http://localhost:3000",
-  "https://ummah-connect-client.vercel.app",
+  "https://murder-news-map-client.vercel.app/",
 ];
 
 const limiter = rateLimit({

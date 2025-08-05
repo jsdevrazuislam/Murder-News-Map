@@ -123,6 +123,7 @@ NEXT_PUBLIC_MAP_BOX_ACCESS_TOKEN=your_key_here
 
 ### Running the App
 ```bash
+pnpm install
 pnpm start
 ```
 
