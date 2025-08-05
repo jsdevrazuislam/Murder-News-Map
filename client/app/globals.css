@@ -147,8 +147,8 @@
 
 .marker-dot {
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: 12px;
+  height: 12px;
   background-color: #dc2626;
   border: 2px solid white;
   border-radius: 9999px;

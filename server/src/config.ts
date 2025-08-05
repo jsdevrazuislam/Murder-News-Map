@@ -1,5 +1,3 @@
-import { executablePath } from "puppeteer";
-
 import type { AppConfig } from "@/types";
 
 export const CONFIG: AppConfig = {
@@ -12,6 +10,14 @@ export const CONFIG: AppConfig = {
       titleSelector: ".tilte-no-link-parent",
       contentSelector: "a",
       waitForSelector: ".title-link",
+    },
+    {
+      name: "Amar Desh",
+      url: "https://www.dailyamardesh.com/archive",
+      articleSelector: "a[href*=\"/national/\"]",
+      titleSelector: "h2 a.inline",
+      contentSelector: "a",
+      waitForSelector: "h2 a.inline",
     },
   ],
   MURDER_KEYWORDS: [
@@ -53,9 +59,7 @@ export const CONFIG: AppConfig = {
     "হত্যাকাণ্ড",
     "গলা কাটা",
     "ছুরিকাঘাত",
-    "গুলি",
     "গুলি করে হত্যা",
-    "মেরে ফেলা",
     "প্রাণনাশ",
     "পিটিয়ে হত্যা",
     "নিহত",
@@ -64,18 +68,14 @@ export const CONFIG: AppConfig = {
     "লাশ",
     "মৃতদেহ",
     "গলাকাটা লাশ",
-    "রক্তাক্ত",
     "নৃশংস হত্যা",
     "হত্যার ঘটনা",
     "পুলিশ লাশ উদ্ধার",
     "গুলিবিদ্ধ",
     "মৃত্যু",
-    "অস্ত্রধারীর হামলা",
     "আক্রমণে নিহত",
     "পিটিয়ে মারার ঘটনা",
-    "হত্যার অভিযোগ",
     "হত্যার রহস্য",
-    "হত্যাকারী",
     "মৃত্যু হয়েছে",
     "হত্যা করা হয়েছে",
     "লাশ উদ্ধার",
@@ -86,7 +86,6 @@ export const CONFIG: AppConfig = {
   SCROLL_DEPTH: 3,
   BROWSER_SETTINGS: {
     headless: true,
-    executablePath: executablePath(),
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",

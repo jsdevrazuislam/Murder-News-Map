@@ -1,5 +1,6 @@
 "use client";
 import type { ViewState } from "react-map-gl/mapbox";
+import { useQuery } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import Map, { Marker } from "react-map-gl/mapbox";
 import { useDebounce } from "use-debounce";
@@ -18,6 +19,24 @@ import {
 } from "@/components/ui/sheet";
 import { useNewsQuery } from "@/hooks/use-news-hooks";
 import "mapbox-gl/dist/mapbox-gl.css";
+
+function getColorFromDateDecay(dateStr: string): string {
+  const now = new Date();
+  const published = new Date(dateStr);
+  const daysPassed = Math.floor((now.getTime() - published.getTime()) / (1000 * 60 * 60 * 24));
+  const maxFadeDays = 30;
+
+  const fadeRatio = Math.min(daysPassed / maxFadeDays, 1);
+
+  const startColor = [239, 68, 68];
+  const endColor = [0, 0, 0];
+
+  const r = Math.round(startColor[0] * (1 - fadeRatio) + endColor[0] * fadeRatio);
+  const g = Math.round(startColor[1] * (1 - fadeRatio) + endColor[1] * fadeRatio);
+  const b = Math.round(startColor[2] * (1 - fadeRatio) + endColor[2] * fadeRatio);
+
+  return `rgb(${r}, ${g}, ${b})`;
+}
 
 export default function PoliticalViolenceMap() {
   const [viewport, setViewport] = useState<Partial<ViewState>>({
@@ -40,7 +59,7 @@ export default function PoliticalViolenceMap() {
   );
   const { data, isLoading } = useNewsQuery({
     page,
-    limit: 10,
+    limit: 100,
     search: debouncedSearch || undefined,
     location: filters.location !== "all" ? filters.location : undefined,
     victimCountMin: filters.victimCountMin ? Number(filters.victimCountMin) : undefined,
@@ -48,6 +67,15 @@ export default function PoliticalViolenceMap() {
     date: filters.date !== "all" ? filters.date : undefined,
     party: filters.party !== "all" ? filters.party : undefined,
   });
+
+  const { data: affiliations } = useQuery({
+  queryKey: ["politicalAffiliations"],
+  queryFn: async () => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_URL}news/affiliations`);
+    const json = await res.json();
+    return json.data as string[];
+  },
+});
 
   const locations = useMemo(() => {
     return Array.from(new Set(data?.data?.map(i => i.summary.location))).filter(Boolean);
@@ -110,8 +138,10 @@ export default function PoliticalViolenceMap() {
             <SelectTrigger className="w-full mt-2"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">সব সময়</SelectItem>
-              <SelectItem value="last7days">শেষ ৭ দিন</SelectItem>
-              <SelectItem value="last30days">শেষ ৩০ দিন</SelectItem>
+              <SelectItem value="1">শেষ ১ দিন</SelectItem>
+              <SelectItem value="7">শেষ ৭ দিন</SelectItem>
+              <SelectItem value="15">শেষ ১৫ দিন</SelectItem>
+              <SelectItem value="30">শেষ ৩০ দিন</SelectItem>
             </SelectContent>
           </Select>
 
@@ -122,10 +152,11 @@ export default function PoliticalViolenceMap() {
             <SelectTrigger className="w-full mt-2"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">সব দল</SelectItem>
-              <SelectItem value="আওয়ামী লীগ">আওয়ামী লীগ</SelectItem>
-              <SelectItem value="ছাত্রলীগ">ছাত্রলীগ</SelectItem>
-              <SelectItem value="স্বেচ্ছাসেবক দল">স্বেচ্ছাসেবক দল</SelectItem>
-              <SelectItem value="জাতীয় পার্টি">জাতীয় পার্টি</SelectItem>
+              {
+                affiliations?.map(affiliation => (
+                  <SelectItem key={affiliation} value={affiliation}>{affiliation}</SelectItem>
+                ))
+              }
             </SelectContent>
           </Select>
 
@@ -133,11 +164,11 @@ export default function PoliticalViolenceMap() {
           <div className="mt-4 flex justify-between">
             <Button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}>Prev</Button>
             <span>
-Page
-{page}
-{" "}
-/
-{data?.pagination.totalPages || 1}
+              Page
+              {page}
+              {" "}
+              /
+              {data?.pagination.totalPages || 1}
             </span>
             <Button onClick={() => setPage(p => p + 1)} disabled={page >= (data?.pagination.totalPages || 1)}>Next</Button>
           </div>
@@ -161,9 +192,12 @@ Page
             onClick={() => setSelectedIncident(incident)}
           >
             <div className="marker-wrapper">
-              <div className="marker-wave"></div>
-              <div className="marker-dot text-white flex justify-center items-center">
-              {incident.summary.victimCount}
+              <div className="marker-wave" />
+              <div
+                className="marker-dot"
+                style={{ backgroundColor: getColorFromDateDecay(incident.summary.datePublished) }}
+              >
+
               </div>
             </div>
           </Marker>
@@ -173,33 +207,33 @@ Page
       <Dialog open={!!selectedIncident} onOpenChange={o => !o && setSelectedIncident(null)}>
         <DialogContent className="sm:max-w-lg">
           {selectedIncident && (
-<>
-            <DialogHeader>
-              <DialogTitle>{selectedIncident.summary.title}</DialogTitle>
-              <DialogDescription>{selectedIncident.summary.summary}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2 text-sm">
-              <p>
-<strong>নিহতের সংখ্যা:</strong>
-{" "}
-{selectedIncident.summary.victimCount}
-              </p>
-              <p>
-<strong>সন্দেহভাজন:</strong>
-{" "}
-{selectedIncident.summary.suspectInfo}
-              </p>
-              {selectedIncident.summary.politicalAffiliation && (
-<p>
-<strong>দল:</strong>
-{" "}
-{selectedIncident.summary.politicalAffiliation}
-</p>
-)}
-              <a href={selectedIncident.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">বিস্তারিত পড়ুন</a>
-            </div>
-</>
-)}
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedIncident.summary.title}</DialogTitle>
+                <DialogDescription>{selectedIncident.summary.summary}</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 text-sm">
+                <p>
+                  <strong>নিহতের সংখ্যা:</strong>
+                  {" "}
+                  {selectedIncident.summary.victimCount}
+                </p>
+                <p>
+                  <strong>সন্দেহভাজন:</strong>
+                  {" "}
+                  {selectedIncident.summary.suspectInfo}
+                </p>
+                {selectedIncident.summary.politicalAffiliation && (
+                  <p>
+                    <strong>দল:</strong>
+                    {" "}
+                    {selectedIncident.summary.politicalAffiliation}
+                  </p>
+                )}
+                <a href={selectedIncident.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">বিস্তারিত পড়ুন</a>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

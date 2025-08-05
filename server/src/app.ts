@@ -45,8 +45,10 @@ app.get("/api/v1/news", async (req: Request, res: Response, next: NextFunction) 
 
     const search = req.query.search as string;
     const location = req.query.location as string;
+    const party = req.query.party as string;
     const victimCountMin = Number.parseInt(req.query.victimCountMin as string);
     const victimCountMax = Number.parseInt(req.query.victimCountMax as string);
+    const date = req.query.date as string;
 
     if (search) {
       const regex = new RegExp(search, "i");
@@ -59,6 +61,9 @@ app.get("/api/v1/news", async (req: Request, res: Response, next: NextFunction) 
     if (location) {
       query["summary.location"] = new RegExp(location, "i");
     }
+    if (party) {
+      query["summary.politicalAffiliation"] = new RegExp(party, "i");
+    }
 
     if (!Number.isNaN(victimCountMin) || !Number.isNaN(victimCountMax)) {
       query["summary.victimCount"] = {};
@@ -66,6 +71,13 @@ app.get("/api/v1/news", async (req: Request, res: Response, next: NextFunction) 
         query["summary.victimCount"].$gte = victimCountMin;
       if (!Number.isNaN(victimCountMax))
         query["summary.victimCount"].$lte = victimCountMax;
+    }
+
+    if (date && ["1", "7", "15", "30"].includes(date)) {
+      const daysAgo = Number.parseInt(date, 10);
+      const fromDate = new Date();
+      fromDate.setDate(fromDate.getDate() - daysAgo);
+      query["summary.datePublished"] = { $gte: fromDate.toISOString() };
     }
 
     let sort: { [key: string]: SortDirection } = { date: -1 };
@@ -97,6 +109,59 @@ app.get("/api/v1/news", async (req: Request, res: Response, next: NextFunction) 
         hasPrevPage: page > 1,
       },
       data: articles,
+    });
+  }
+  catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/v1/news/affiliations", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const collection = await getCollection<NewsItem>(CONFIG.MONGO_COLLECTION_NAME);
+
+    const affiliations = await collection
+      .aggregate([
+        {
+          $match: {
+            "summary.politicalAffiliation": {
+              $exists: true,
+              $ne: null,
+              $nin: ["", "null"],
+            },
+          },
+        },
+        {
+          $group: {
+            _id: "$summary.politicalAffiliation",
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            politicalAffiliation: "$_id",
+          },
+        },
+        {
+          $sort: {
+            politicalAffiliation: 1,
+          },
+        },
+      ])
+      .toArray();
+
+    const uniqueAffiliations = Array.from(
+      new Set(
+        affiliations
+          .map(item => item.politicalAffiliation?.normalize("NFC")?.trim())
+          .filter(Boolean),
+      ),
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Unique political affiliations fetched",
+      data: uniqueAffiliations,
     });
   }
   catch (error) {
