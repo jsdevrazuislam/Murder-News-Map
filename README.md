@@ -1,6 +1,6 @@
 # WebScrape Analytics Dashboard
 
-![Dashboard Preview](https://i.ibb.co/XXXXXXX/dashboard-preview.png)
+![Dashboard Preview](https://i.ibb.co/sJsPPVdq/Screenshot.png)
 
 A full-stack web scraping and data visualization platform that automatically collects website data, stores unique entries, and displays them on an interactive map with real-time filtering.
 
@@ -104,9 +104,8 @@ Puppeteer
 ```
 ### Installation
 ```bash
-git clone https://github.com/your/repo.git
-cd repo
-pnpm install
+git clone https://github.com/jsdevrazuislam/Murder-News-Map
+cd Murder-News-Map
 ```
 
 ### Environment Setup
