@@ -1,0 +1,29 @@
+{
+  "name": "full-stack-map-app",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "concurrently \"pnpm run server\" \"pnpm run client\"",
+    "server": "cd server && pnpm dev",
+    "client": "cd client && pnpm dev",
+    "lint": "pnpm lint:client && pnpm lint:server",
+    "lint:fix": "pnpm lint:client:fix && pnpm lint:server:fix",
+    "lint:client": "eslint client --config client/eslint.config.mjs --ext .ts,.tsx,.js,.jsx",
+    "lint:server": "eslint server --config server/eslint.config.mjs --ext .ts,.js",
+    "lint:client:fix": "eslint client --config client/eslint.config.mjs --ext .ts,.tsx,.js,.jsx --fix",
+    "lint:server:fix": "eslint server --config server/eslint.config.mjs --ext .ts,.js --fix",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+     "eslint": "^9.31.0"
+  },
+  "lint-staged": {
+    "client/**/*.{js,ts,jsx,tsx}": "pnpm lint:client",
+    "server/**/*.{js,ts}": "pnpm lint:server"
+  },
+  "dependencies": {
+    "client": "^0.0.1"
+  }
+}
